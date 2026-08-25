@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Sponty – Random Day & Night Out + Road Trips</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Outfit', system-ui, sans-serif; }
+    body {
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 40%, #0f172a 100%);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .card-glow { box-shadow: 0 0 40px rgba(56, 189, 248, 0.15); }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 50%, #0284c7 100%);
+      transition: all 0.25s ease;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .btn-secondary.active {
+      background: linear-gradient(135deg, #f472b6 0%, #ec4899 100%);
+      border-color: transparent;
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.4);
+    }
+    .btn-mode.active {
+      background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
+      border-color: transparent;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .spin-anim { animation: spinPulse 0.6s ease; }
+    @keyframes spinPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08) rotate(3deg); }
+      100% { transform: scale(1); }
+    }
+    .result-card {
+      animation: slideUp 0.45s ease forwards;
+      opacity: 0;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tag { font-size: 0.7rem; letter-spacing: 0.03em; }
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1.1rem;
+    }
+  </style>
+</head>
+<body class="text-white antialiased">
+  <div class="max-w-md mx-auto px-4 pb-12 pt-5 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="text-center mb-5">
+      <div class="inline-flex items-center gap-2 mb-1">
+        <span class="text-3xl">🎲</span>
+        <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+          Sponty
+        </h1>
+      </div>
+      <p class="text-slate-400 text-sm font-medium">City outings + Road trips</p>
+    </header>
+
+    <!-- City Selector -->
+    <section class="glass rounded-2xl p-4 mb-4">
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Starting City</label>
+      <select id="citySelect" onchange="onCityChange()"
+        class="w-full bg-slate-800/80 text-white rounded-xl py-3 px-4 pr-10 text-sm font-medium border border-white/10 focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <option value="Sydney">Sydney</option>
+        <option value="Melbourne">Melbourne</option>
+        <option value="Brisbane">Brisbane</option>
+        <option value="Perth">Perth</option>
+        <option value="Other">Other city</option>
+      </select>
+      <div id="otherCityWrap" class="mt-3 hidden">
+        <input id="otherCityInput" type="text" placeholder="Type your city..."
+          class="w-full bg-slate-800/80 text-white rounded-xl py-3 px-4 text-sm border border-white/10 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          oninput="currentCityName = this.value.trim() || 'your city'" />
+      </div>
+    </section>
+
+    <!-- Main Mode Switch -->
+    <section class="glass rounded-2xl p-3 mb-4">
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="setAppMode('city')" id="appmode-city" class="btn-secondary btn-mode rounded-xl py-3 text-sm font-semibold active">
+          🏙 City Outing
+        </button>
+        <button onclick="setAppMode('roadtrip')" id="appmode-roadtrip" class="btn-secondary btn-mode rounded-xl py-3 text-sm font-semibold">
+          🛣 Road Trip
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== CITY CONTROLS ===================== -->
+    <div id="cityControls" class="space-y-4">
+      <!-- Who -->
+      <section class="glass rounded-2xl p-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Who's coming?</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setVibe('solo')" id="vibe-solo" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold active">🧍 Solo</button>
+          <button onclick="setVibe('friends')" id="vibe-friends" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">👥 Friends</button>
+          <button onclick="setVibe('girlfriend')" id="vibe-girlfriend" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">💕 Date</button>
+        </div>
+      </section>
+
+      <!-- When -->
+      <section class="glass rounded-2xl p-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">When?</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setTime('day')" id="time-day" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold active">☀️ Day</button>
+          <button onclick="setTime('night')" id="time-night" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">🌙 Night</button>
+          <button onclick="setTime('full')" id="time-full" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">📅 Full Day</button>
+        </div>
+      </section>
+
+      <!-- What -->
+      <section class="glass rounded-2xl p-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">What do you want?</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setMode('mix')" id="mode-mix" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold active">✨ Full Outing</button>
+          <button onclick="setMode('eat')" id="mode-eat" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">🍽 Just Eat</button>
+          <button onclick="setMode('do')" id="mode-do" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">🎯 Things to Do</button>
+          <button onclick="setMode('see')" id="mode-see" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">👀 Things to See</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== ROAD TRIP CONTROLS ===================== -->
+    <div id="roadtripControls" class="space-y-4 hidden">
+      <!-- Duration -->
+      <section class="glass rounded-2xl p-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Duration</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setDuration('half')" id="dur-half" class="btn-secondary rounded-xl py-3 px-1 text-sm font-semibold active">Half day</button>
+          <button onclick="setDuration('full')" id="dur-full" class="btn-secondary rounded-xl py-3 px-1 text-sm font-semibold">Full day</button>
+          <button onclick="setDuration('overnight')" id="dur-overnight" class="btn-secondary rounded-xl py-3 px-1 text-sm font-semibold">Overnight</button>
+        </div>
+      </section>
+
+      <!-- Distance -->
+      <section class="glass rounded-2xl p-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Distance from city</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setDistance('short')" id="dist-short" class="btn-secondary rounded-xl py-3 px-1 text-sm font-semibold active">&lt; 1.5 hrs</button>
+          <button onclick="setDistance('medium')" id="dist-medium" class="btn-secondary rounded-xl py-3 px-1 text-sm font-semibold">1.5–3 hrs</button>
+          <button onclick="setDistance('long')" id="dist-long" class="btn-secondary rounded-xl py-3 px-1 text-sm font-semibold">Longer</button>
+        </div>
+      </section>
+
+      <!-- Vibe -->
+      <section class="glass rounded-2xl p-4">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Vibe</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setTripVibe('scenic')" id="tvibe-scenic" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold active">🌿 Scenic / Nature</button>
+          <button onclick="setTripVibe('coast')" id="tvibe-coast" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">🏖 Coast & Beach</button>
+          <button onclick="setTripVibe('mountains')" id="tvibe-mountains" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">⛰ Mountains</button>
+          <button onclick="setTripVibe('food')" id="tvibe-food" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">🍷 Food & Wine</button>
+          <button onclick="setTripVibe('lookouts')" id="tvibe-lookouts" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">🛣 Lookouts & Drives</button>
+          <button onclick="setTripVibe('mixed')" id="tvibe-mixed" class="btn-secondary rounded-xl py-3 px-2 text-sm font-semibold">✨ Mixed</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Generate Button -->
+    <button onclick="generate()" id="generateBtn"
+      class="btn-primary w-full rounded-2xl py-4 text-lg font-bold text-slate-900 shadow-lg shadow-sky-500/30 flex items-center justify-center gap-2 mt-4">
+      <span id="btnText">✨ Spin me a plan</span>
+    </button>
+
+    <!-- Results -->
+    <div id="results" class="hidden space-y-3 mt-4"></div>
+    <div id="hint" class="text-center text-slate-500 text-sm pt-4">
+      Choose options → hit spin → get a ready-to-go plan
+    </div>
+
+    <footer class="mt-8 text-center text-xs text-slate-600">
+      Sponty · City + Road Trip · 2026
+    </footer>
+  </div>
+
+  <script>
+    // ========== STATE ==========
+    let appMode = "city"; // "city" | "roadtrip"
+    let currentVibe = "solo";
+    let currentTime = "day";
+    let currentMode = "mix";
+    let currentCityKey = "Sydney";
+    let currentCityName = "Sydney";
+
+    // Road trip state
+    let currentDuration = "half";
+    let currentDistance = "short";
+    let currentTripVibe = "scenic";
+
+    // ========== ROAD TRIP DATA (Sydney focused + some others) ==========
+    const roadTrips = {
+      Sydney: [
+        // SHORT
+        {
+          name: "Royal National Park Loop",
+          duration: ["half", "full"],
+          distance: "short",
+          vibes: ["scenic", "nature", "mixed", "lookouts"],
+          driveTime: "45–70 min",
+          area: "Royal National Park",
+          desc: "Classic short escape. Coastal cliffs, rainforest, and quiet beaches just south of the city.",
+          stops: [
+            { slot: "Start", title: "Coffee in Sutherland or Heathcote", note: "Fuel up before entering the park" },
+            { slot: "Morning", title: "Figure Eight Pools or Wattamolla", note: "Check conditions – Figure Eight only at low tide" },
+            { slot: "Lunch", title: "Audley or picnic at Wattamolla", note: "Simple and scenic" },
+            { slot: "Afternoon", title: "Coastal walk or Garie Beach", note: "Easy win views" }
+          ],
+          tip: "Leave early on weekends – parking fills fast."
+        },
+        {
+          name: "Palm Beach & Barrenjoey",
+          duration: ["half", "full"],
+          distance: "short",
+          vibes: ["coast", "scenic", "lookouts", "mixed"],
+          driveTime: "50–70 min",
+          area: "Northern Beaches",
+          desc: "Iconic northern beaches day. Lighthouse walk, beach time, and that classic Palm Beach feel.",
+          stops: [
+            { slot: "Start", title: "Coffee along the way (Mona Vale / Avalon)", note: "Easy stop" },
+            { slot: "Morning", title: "Barrenjoey Lighthouse walk", note: "Best views of the peninsula" },
+            { slot: "Lunch", title: "Palm Beach or Avalon", note: "Fish & chips or a proper café" },
+            { slot: "Afternoon", title: "Beach time or Pittwater views", note: "Relax mode" }
+          ],
+          tip: "Great for a date or chill friends day."
+        },
+        {
+          name: "Ku-ring-gai Chase Lookouts",
+          duration: ["half"],
+          distance: "short",
+          vibes: ["scenic", "lookouts", "nature"],
+          driveTime: "40–60 min",
+          area: "Ku-ring-gai Chase",
+          desc: "Quick hit of sandstone, water views and quiet lookouts north of the city.",
+          stops: [
+            { slot: "Morning", title: "West Head Lookout or Resolute Beach area", note: "Big views for little effort" },
+            { slot: "Coffee / Snack", title: "Bobbin Head or nearby café", note: "Picnic option too" }
+          ],
+          tip: "Perfect half-day when you just need to get out of the city."
+        },
+
+        // MEDIUM
+        {
+          name: "Blue Mountains Classic",
+          duration: ["full", "overnight"],
+          distance: "medium",
+          vibes: ["mountains", "scenic", "mixed", "lookouts"],
+          driveTime: "1.5–2 hrs",
+          area: "Blue Mountains",
+          desc: "The essential Sydney road trip. Cliffs, waterfalls, villages and proper mountain air.",
+          stops: [
+            { slot: "Morning", title: "Wentworth Falls or Leura", note: "Coffee + first lookout" },
+            { slot: "Midday", title: "Three Sisters / Echo Point", note: "The classic photo" },
+            { slot: "Lunch", title: "Katoomba or Leura village", note: "Plenty of good options" },
+            { slot: "Afternoon", title: "Scenic World or another walk", note: "Or just cruise the villages" },
+            { slot: "Optional", title: "Stay the night in Katoomba / Leura", note: "Overnight version is excellent" }
+          ],
+          tip: "Weekdays are much quieter. Take the train option if you want zero driving stress."
+        },
+        {
+          name: "Central Coast Beaches",
+          duration: ["full"],
+          distance: "medium",
+          vibes: ["coast", "scenic", "mixed"],
+          driveTime: "1.25–1.75 hrs",
+          area: "Central Coast",
+          desc: "Beaches, headlands and a more relaxed pace than Sydney’s eastern beaches.",
+          stops: [
+            { slot: "Morning", title: "Terrigal or Avoca", note: "Coffee + beach walk" },
+            { slot: "Lunch", title: "The Entrance or Terrigal", note: "Casual seafood vibe" },
+            { slot: "Afternoon", title: "Bouddi or another coastal spot", note: "Or just beach hop" }
+          ],
+          tip: "Great full day without feeling too far."
+        },
+        {
+          name: "Southern Highlands",
+          duration: ["full", "overnight"],
+          distance: "medium",
+          vibes: ["scenic", "food", "mixed"],
+          driveTime: "1.5–2 hrs",
+          area: "Southern Highlands",
+          desc: "Villages, gardens, good food and that cooler highland feel.",
+          stops: [
+            { slot: "Morning", title: "Berrima or Bowral", note: "Explore the main street" },
+            { slot: "Lunch", title: "One of the many good pubs or cafés", note: "Highlands food is solid" },
+            { slot: "Afternoon", title: "Garden, gallery or scenic drive", note: "Very easy pace" }
+          ],
+          tip: "Excellent for a more relaxed, food-focused day."
+        },
+        {
+          name: "Illawarra & Kiama",
+          duration: ["full"],
+          distance: "medium",
+          vibes: ["coast", "scenic", "lookouts"],
+          driveTime: "1.5–2 hrs",
+          area: "Illawarra / Kiama",
+          desc: "Coastal drive south with big ocean views, Kiama blowhole and good food stops.",
+          stops: [
+            { slot: "Morning", title: "Sea Cliff Bridge photo stop", note: "Iconic drive section" },
+            { slot: "Midday", title: "Kiama Blowhole + harbour", note: "Classic stop" },
+            { slot: "Lunch", title: "Kiama or nearby", note: "Plenty of options" },
+            { slot: "Afternoon", title: "Coastal walk or head further south", note: "Flexible" }
+          ],
+          tip: "One of the best proper coastal drives near Sydney."
+        },
+
+        // LONGER / OVERNIGHT
+        {
+          name: "Hunter Valley",
+          duration: ["full", "overnight"],
+          distance: "long",
+          vibes: ["food", "scenic", "mixed"],
+          driveTime: "2–2.5 hrs",
+          area: "Hunter Valley",
+          desc: "Wine, food, and open countryside. Best as a full day or overnight.",
+          stops: [
+            { slot: "Morning", title: "Drive up + first cellar door", note: "Start tasting early" },
+            { slot: "Lunch", title: "Winery restaurant or picnic", note: "Many excellent options" },
+            { slot: "Afternoon", title: "More tasting + cheese / produce", note: "Pace yourself" },
+            { slot: "Optional", title: "Stay overnight", note: "Much better experience" }
+          ],
+          tip: "Designate a driver or book a tour if you’re serious about tasting."
+        },
+        {
+          name: "Jervis Bay / South Coast",
+          duration: ["overnight"],
+          distance: "long",
+          vibes: ["coast", "scenic", "nature"],
+          driveTime: "2.5–3.5 hrs",
+          area: "Jervis Bay",
+          desc: "White sand, clear water and a proper escape. Best as an overnight.",
+          stops: [
+            { slot: "Morning", title: "Drive down (via Kiama if you want)", note: "Make it scenic" },
+            { slot: "Afternoon", title: "Hyams Beach or green patch", note: "That famous white sand" },
+            { slot: "Evening", title: "Huskisson / Vincentia dinner", note: "Relaxed coastal night" },
+            { slot: "Next day", title: "More beach or return via coast", note: "Flexible" }
+          ],
+          tip: "Book accommodation ahead on weekends."
+        }
+      ],
+
+      Melbourne: [
+        {
+          name: "Great Ocean Road (short section)",
+          duration: ["full", "overnight"],
+          distance: "long",
+          vibes: ["coast", "scenic", "lookouts"],
+          driveTime: "2.5–4 hrs one way",
+          area: "Great Ocean Road",
+          desc: "One of Australia’s best drives. Even a partial day is worth it.",
+          stops: [
+            { slot: "Morning", title: "Head towards Torquay / Anglesea", note: "Start of the road" },
+            { slot: "Midday", title: "Split Point or Lorne", note: "Classic stops" },
+            { slot: "Afternoon", title: "Further if time, or return", note: "Don’t rush it" }
+          ],
+          tip: "Overnight makes it far better."
+        },
+        {
+          name: "Yarra Valley",
+          duration: ["full", "overnight"],
+          distance: "medium",
+          vibes: ["food", "scenic", "mixed"],
+          driveTime: "1–1.5 hrs",
+          area: "Yarra Valley",
+          desc: "Wine, food and rolling hills close to Melbourne.",
+          stops: [
+            { slot: "Morning", title: "First winery or Healesville", note: "Ease in" },
+            { slot: "Lunch", title: "Winery restaurant", note: "High quality options" },
+            { slot: "Afternoon", title: "More tasting or Yarra Glen", note: "Relaxed pace" }
+          ],
+          tip: "Very doable as a full day."
+        },
+        {
+          name: "Mornington Peninsula",
+          duration: ["full"],
+          distance: "medium",
+          vibes: ["coast", "food", "scenic"],
+          driveTime: "1–1.5 hrs",
+          area: "Mornington Peninsula",
+          desc: "Beaches, wineries and good food in one direction.",
+          stops: [
+            { slot: "Morning", title: "Coastal town or first winery", note: "Flexible start" },
+            { slot: "Lunch", title: "Peninsula lunch spot", note: "Lots of choice" },
+            { slot: "Afternoon", title: "Beach or more wine", note: "Your call" }
+          ],
+          tip: "Great all-rounder from Melbourne."
+        }
+      ],
+
+      Brisbane: [
+        {
+          name: "Gold Coast hinterland / Springbrook",
+          duration: ["full"],
+          distance: "medium",
+          vibes: ["scenic", "nature", "mountains"],
+          driveTime: "1–1.5 hrs",
+          area: "Springbrook / Tamborine",
+          desc: "Waterfalls, rainforest and cooler air not far from Brisbane.",
+          stops: [
+            { slot: "Morning", title: "Head up to Springbrook or Tamborine", note: "Scenic drive" },
+            { slot: "Midday", title: "Lookouts + short walks", note: "Easy wins" },
+            { slot: "Lunch", title: "Local café or picnic", note: "Simple is best" }
+          ],
+          tip: "Much quieter than the coast."
+        },
+        {
+          name: "Sunshine Coast day",
+          duration: ["full"],
+          distance: "medium",
+          vibes: ["coast", "scenic", "mixed"],
+          driveTime: "1–1.5 hrs",
+          area: "Sunshine Coast",
+          desc: "Beaches, Noosa or Caloundra energy, and a proper coastal day.",
+          stops: [
+            { slot: "Morning", title: "Drive up + first beach", note: "Coffee on arrival" },
+            { slot: "Lunch", title: "Noosa or Mooloolaba", note: "Lots of options" },
+            { slot: "Afternoon", title: "Beach or national park", note: "Flexible" }
+          ],
+          tip: "Very popular and easy."
+        }
+      ],
+
+      Perth: [
+        {
+          name: "Rottnest Island (ferry day)",
+          duration: ["full"],
+          distance: "short",
+          vibes: ["coast", "scenic", "mixed"],
+          driveTime: "Ferry ~30–45 min + drive to terminal",
+          area: "Rottnest",
+          desc: "The classic Perth escape. Quokkas, bikes, beaches.",
+          stops: [
+            { slot: "Morning", title: "Ferry over", note: "Book ahead" },
+            { slot: "Day", title: "Bike around + beaches", note: "The whole point" },
+            { slot: "Afternoon", title: "Return ferry", note: "Don’t miss it" }
+          ],
+          tip: "One of the best day trips from any Australian city."
+        },
+        {
+          name: "Swan Valley",
+          duration: ["half", "full"],
+          distance: "short",
+          vibes: ["food", "scenic"],
+          driveTime: "30–45 min",
+          area: "Swan Valley",
+          desc: "Wine, food and easy countryside right next to Perth.",
+          stops: [
+            { slot: "Morning / Lunch", title: "Cellar doors + lunch", note: "Very doable half day" },
+            { slot: "Afternoon", title: "More tasting or return", note: "Relaxed" }
+          ],
+          tip: "Perfect short escape."
+        }
+      ]
+    };
+
+    // Generic road trip templates for other cities
+    const genericRoadTrips = [
+      {
+        name: "Nearby national park or nature escape",
+        duration: ["half", "full"],
+        distance: "short",
+        vibes: ["scenic", "nature", "mixed"],
+        driveTime: "30–90 min",
+        area: "Nearby nature",
+        desc: "Find the closest decent national park, state forest or big green space from {city}.",
+        stops: [
+          { slot: "Morning", title: "Drive out + short walk or lookout", note: "Keep it simple" },
+          { slot: "Lunch", title: "Picnic or local café", note: "Bring supplies if needed" }
+        ],
+        tip: "Search 'national park near {city}' or 'best day trip {city}'."
+      },
+      {
+        name: "Coastal or waterfront day",
+        duration: ["full"],
+        distance: "medium",
+        vibes: ["coast", "scenic"],
+        driveTime: "1–2.5 hrs",
+        area: "Coast / Lake",
+        desc: "Head to the nearest good stretch of coast, lake or river for a proper day out from {city}.",
+        stops: [
+          { slot: "Morning", title: "Arrive + walk / beach time", note: "First priority" },
+          { slot: "Lunch", title: "Local seafood or casual spot", note: "Support local" },
+          { slot: "Afternoon", title: "More exploring or just relax", note: "No rush" }
+        ],
+        tip: "Check 'best beaches near {city}' or similar."
+      },
+      {
+        name: "Food / wine region day",
+        duration: ["full", "overnight"],
+        distance: "medium",
+        vibes: ["food", "scenic"],
+        driveTime: "1–2.5 hrs",
+        area: "Wine / food region",
+        desc: "Most cities have a nearby food or wine region worth the drive.",
+        stops: [
+          { slot: "Morning", title: "First stop / cellar door", note: "Start tasting" },
+          { slot: "Lunch", title: "Proper long lunch", note: "The highlight" },
+          { slot: "Afternoon", title: "More stops or scenic return", note: "Pace yourself" }
+        ],
+        tip: "Search 'wine region near {city}' or 'best food day trip {city}'."
+      },
+      {
+        name: "Scenic lookout & drive loop",
+        duration: ["half", "full"],
+        distance: "short",
+        vibes: ["lookouts", "scenic", "mixed"],
+        driveTime: "45–90 min",
+        area: "Scenic drive",
+        desc: "A loop with a couple of good viewpoints and a nice stretch of road from {city}.",
+        stops: [
+          { slot: "Morning", title: "Main lookout or high point", note: "The reason for the drive" },
+          { slot: "Coffee / Snack", title: "Somewhere with a view if possible", note: "Bonus" }
+        ],
+        tip: "Great when you just want to drive and see something."
+      }
+    ];
+
+    // ========== CITY ACTIVITY DATA (simplified for space – key cities) ==========
+    const citiesData = {
+      Sydney: [
+        { name: "Bondi to Coogee Coastal Walk", category: "do", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "Eastern Beaches", cost: "Free", desc: "Iconic 6km cliff-top walk with ocean views and beach stops.", tip: "Finish with fish & chips at Coogee." },
+        { name: "Royal Botanic Garden + Mrs Macquarie's Chair", category: "see", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "Circular Quay", cost: "Free", desc: "Best free harbour views in Sydney.", tip: "Morning light is best." },
+        { name: "Wendy Whiteley's Secret Garden", category: "see", time: ["day","any"], vibes: ["girlfriend","solo"], area: "Lavender Bay", cost: "Free", desc: "Hidden romantic oasis and proposal hotspot.", tip: "Train to Milsons Point." },
+        { name: "Manly Ferry + Beach", category: "do", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "Manly", cost: "$", desc: "Most scenic commute + beach time.", tip: "Sit outside on the ferry." },
+        { name: "Opera Bar", category: "eat", time: ["day","night"], vibes: ["girlfriend","friends","solo"], area: "Circular Quay", cost: "$$", desc: "Drinks under the Opera House sails.", tip: "Sunset is peak." },
+        { name: "Spice Alley", category: "eat", time: ["day","night"], vibes: ["friends","solo"], area: "Chippendale", cost: "$", desc: "Laneway Asian street food paradise.", tip: "High energy, shareable." },
+        { name: "Restaurant Hubert", category: "eat", time: ["night"], vibes: ["girlfriend"], area: "CBD", cost: "$$$", desc: "Candlelit French with live jazz.", tip: "Book a booth." },
+        { name: "Harbour Bridge Climb or Pylon", category: "do", time: ["day","night"], vibes: ["friends","girlfriend","solo"], area: "The Rocks", cost: "$$-$$$", desc: "Ultimate harbour views.", tip: "Night climbs are special." },
+        { name: "Golden Age Cinema", category: "do", time: ["night"], vibes: ["girlfriend","friends","solo"], area: "Surry Hills", cost: "$$", desc: "Intimate stylish cinema.", tip: "Sofa seats if available." },
+        { name: "The Rocks Wander", category: "see", time: ["day","any"], vibes: ["solo","friends","girlfriend"], area: "The Rocks", cost: "Free", desc: "Historic streets and harbour glimpses.", tip: "Weekend markets are good." }
+      ],
+      Melbourne: [
+        { name: "Hosier Lane Street Art", category: "see", time: ["day","any"], vibes: ["solo","friends","girlfriend"], area: "CBD", cost: "Free", desc: "World-famous laneway art.", tip: "Best in good light." },
+        { name: "Chin Chin", category: "eat", time: ["day","night"], vibes: ["friends","girlfriend","solo"], area: "CBD", cost: "$$", desc: "Iconic loud fun Thai.", tip: "Go early." },
+        { name: "Yarra River walk or kayak", category: "do", time: ["day","night"], vibes: ["girlfriend","friends"], area: "Southbank", cost: "$-$$", desc: "City from the water.", tip: "Sunset kayak is great." },
+        { name: "Queen Victoria Market", category: "do", time: ["day"], vibes: ["friends","solo"], area: "CBD", cost: "$", desc: "Classic market energy.", tip: "Go hungry." },
+        { name: "Rooftop / laneway bars", category: "do", time: ["night"], vibes: ["friends","girlfriend"], area: "CBD", cost: "$$", desc: "Melbourne night energy.", tip: "Start early and wander." }
+      ],
+      Brisbane: [
+        { name: "South Bank Parklands", category: "do", time: ["day","any"], vibes: ["solo","friends","girlfriend"], area: "South Bank", cost: "Free", desc: "Riverside lagoon and parklands.", tip: "Easy all-day zone." },
+        { name: "Story Bridge area", category: "do", time: ["day","night"], vibes: ["friends","girlfriend"], area: "Fortitude Valley", cost: "$-$$$", desc: "Views and Howard Smith Wharves.", tip: "Good for groups and dates." },
+        { name: "CityCat ferry", category: "do", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "River", cost: "$", desc: "Scenic cheap river ride.", tip: "Ride both ways." }
+      ],
+      Perth: [
+        { name: "Kings Park", category: "see", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "West Perth", cost: "Free", desc: "Huge park with city and river views.", tip: "Sunset is special." },
+        { name: "Cottesloe Beach", category: "do", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "Cottesloe", cost: "Free", desc: "Classic Perth beach + sunset.", tip: "Stay for the colours." },
+        { name: "Elizabeth Quay", category: "do", time: ["day","any"], vibes: ["solo","friends"], area: "CBD", cost: "Free", desc: "Modern waterfront precinct.", tip: "Good starting point." }
+      ]
+    };
+
+    const genericCity = [
+      { name: "Main city park or gardens", category: "see", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "Central", cost: "Free", desc: "Find the best green space in {city}.", tip: "Search 'best park {city}'." },
+      { name: "Popular café or brunch spot", category: "eat", time: ["day"], vibes: ["solo","friends","girlfriend"], area: "Various", cost: "$-$$", desc: "Start with good coffee and food in {city}.", tip: "Search 'best brunch {city}'." },
+      { name: "Viewpoint or lookout", category: "see", time: ["day","night"], vibes: ["solo","friends","girlfriend"], area: "Scenic", cost: "Free-$", desc: "Hunt the best view in {city}.", tip: "Search 'best views {city}'." },
+      { name: "Rooftop or waterfront drinks", category: "do", time: ["night"], vibes: ["friends","girlfriend"], area: "Various", cost: "$$", desc: "Find a spot with a view in {city}.", tip: "Search 'best rooftop {city}'." },
+      { name: "Local neighbourhood wander", category: "do", time: ["day","any"], vibes: ["solo","friends","girlfriend"], area: "Cool suburb", cost: "Free", desc: "Pick an interesting area and just explore.", tip: "Often the best way to feel a city." }
+    ];
+
+    // ========== UI HELPERS ==========
+    function setAppMode(mode) {
+      appMode = mode;
+      document.getElementById("appmode-city").classList.toggle("active", mode === "city");
+      document.getElementById("appmode-roadtrip").classList.toggle("active", mode === "roadtrip");
+      document.getElementById("cityControls").classList.toggle("hidden", mode !== "city");
+      document.getElementById("roadtripControls").classList.toggle("hidden", mode !== "roadtrip");
+      document.getElementById("btnText").textContent = mode === "roadtrip" ? "🛣 Spin a road trip" : "✨ Spin me a plan";
+      document.getElementById("results").classList.add("hidden");
+      document.getElementById("hint").classList.remove("hidden");
+    }
+
+    function onCityChange() {
+      const select = document.getElementById("citySelect");
+      currentCityKey = select.value;
+      const otherWrap = document.getElementById("otherCityWrap");
+      if (currentCityKey === "Other") {
+        otherWrap.classList.remove("hidden");
+        currentCityName = document.getElementById("otherCityInput").value.trim() || "your city";
+      } else {
+        otherWrap.classList.add("hidden");
+        currentCityName = currentCityKey;
+      }
+      document.getElementById("results").classList.add("hidden");
+      document.getElementById("hint").classList.remove("hidden");
+    }
+
+    function setVibe(v) {
+      currentVibe = v;
+      ["solo","friends","girlfriend"].forEach(id => document.getElementById("vibe-"+id).classList.toggle("active", id === v));
+    }
+    function setTime(t) {
+      currentTime = t;
+      ["day","night","full"].forEach(id => document.getElementById("time-"+id).classList.toggle("active", id === t));
+    }
+    function setMode(m) {
+      currentMode = m;
+      ["mix","eat","do","see"].forEach(id => document.getElementById("mode-"+id).classList.toggle("active", id === m));
+    }
+    function setDuration(d) {
+      currentDuration = d;
+      ["half","full","overnight"].forEach(id => document.getElementById("dur-"+id).classList.toggle("active", id === d));
+    }
+    function setDistance(d) {
+      currentDistance = d;
+      ["short","medium","long"].forEach(id => document.getElementById("dist-"+id).classList.toggle("active", id === d));
+    }
+    function setTripVibe(v) {
+      currentTripVibe = v;
+      ["scenic","coast","mountains","food","lookouts","mixed"].forEach(id => document.getElementById("tvibe-"+id).classList.toggle("active", id === v));
+    }
+
+    function shuffle(a) {
+      const arr = [...a];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+    function pickRandom(arr, n = 1) {
+      if (!arr || !arr.length) return [];
+      return shuffle(arr).slice(0, Math.min(n, arr.length));
+    }
+
+    // ========== GENERATE ==========
+    function generate() {
+      if (currentCityKey === "Other") {
+        currentCityName = document.getElementById("otherCityInput").value.trim() || "your city";
+      }
+
+      const btn = document.getElementById("generateBtn");
+      const btnText = document.getElementById("btnText");
+      btn.classList.add("spin-anim");
+      btnText.textContent = "Spinning...";
+      setTimeout(() => btn.classList.remove("spin-anim"), 600);
+
+      setTimeout(() => {
+        if (appMode === "roadtrip") {
+          generateRoadTrip();
+        } else {
+          generateCityPlan();
+        }
+        btnText.textContent = appMode === "roadtrip" ? "🛣 Spin a road trip" : "✨ Spin me a plan";
+      }, 450);
+    }
+
+    function generateRoadTrip() {
+      let pool = [];
+      if (currentCityKey === "Other" || !roadTrips[currentCityKey]) {
+        pool = genericRoadTrips.map(t => ({
+          ...t,
+          name: t.name.replace(/{city}/g, currentCityName),
+          desc: t.desc.replace(/{city}/g, currentCityName),
+          tip: t.tip ? t.tip.replace(/{city}/g, currentCityName) : t.tip
+        }));
+      } else {
+        pool = roadTrips[currentCityKey];
+      }
+
+      // Filter
+      let filtered = pool.filter(t => {
+        if (!t.duration.includes(currentDuration)) return false;
+        if (t.distance !== currentDistance && currentDistance !== "mixed") return false;
+        // vibe matching – allow mixed or direct match
+        if (currentTripVibe === "mixed") return true;
+        if (currentTripVibe === "scenic" && (t.vibes.includes("scenic") || t.vibes.includes("nature"))) return true;
+        if (t.vibes.includes(currentTripVibe)) return true;
+        return false;
+      });
+
+      // Fallback if too strict
+      if (filtered.length === 0) {
+        filtered = pool.filter(t => t.duration.includes(currentDuration));
+      }
+      if (filtered.length === 0) filtered = pool;
+
+      const trip = pickRandom(filtered, 1)[0];
+      if (!trip) return;
+
+      const results = document.getElementById("results");
+      const hint = document.getElementById("hint");
+      results.innerHTML = "";
+      results.classList.remove("hidden");
+      hint.classList.add("hidden");
+
+      // Header
+      const header = document.createElement("div");
+      header.className = "glass rounded-2xl p-4 card-glow result-card";
+      header.innerHTML = `
+        <div class="text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-1">🛣 Road Trip · ${currentCityName}</div>
+        <h2 class="text-xl font-bold mb-1">${trip.name}</h2>
+        <p class="text-slate-300 text-sm mb-3">${trip.desc}</p>
+        <div class="flex flex-wrap gap-2">
+          <span class="tag bg-white/10 rounded-full px-2.5 py-1">${trip.driveTime} drive</span>
+          <span class="tag bg-white/10 rounded-full px-2.5 py-1">${trip.area}</span>
+          <span class="tag bg-cyan-500/20 text-cyan-300 rounded-full px-2.5 py-1">${currentDuration}</span>
+        </div>
+      `;
+      results.appendChild(header);
+
+      // Stops
+      trip.stops.forEach((stop, i) => {
+        const card = document.createElement("div");
+        card.className = "glass rounded-2xl p-4 result-card";
+        card.style.animationDelay = `${(i + 1) * 0.1}s`;
+        card.innerHTML = `
+          <div class="text-xs font-medium text-slate-400 mb-1">${stop.slot}</div>
+          <h3 class="font-bold text-lg">${stop.title}</h3>
+          <p class="text-slate-300 text-sm mt-1">${stop.note}</p>
+        `;
+        results.appendChild(card);
+      });
+
+      // Tip + actions
+      if (trip.tip) {
+        const tipCard = document.createElement("div");
+        tipCard.className = "glass rounded-2xl p-4 result-card";
+        tipCard.style.animationDelay = `${(trip.stops.length + 1) * 0.1}s`;
+        tipCard.innerHTML = `<p class="text-sm text-slate-300"><span class="text-cyan-300 font-medium">💡 Tip:</span> ${trip.tip}</p>`;
+        results.appendChild(tipCard);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "flex gap-2 result-card";
+      actions.style.animationDelay = `${(trip.stops.length + 2) * 0.1}s`;
+      actions.innerHTML = `
+        <button onclick="generate()" class="btn-primary flex-1 rounded-xl py-3 text-sm font-bold text-slate-900">🔄 New trip</button>
+        <button onclick="copyRoadTrip()" class="btn-secondary flex-1 rounded-xl py-3 text-sm font-semibold">📋 Copy</button>
+      `;
+      results.appendChild(actions);
+
+      window.lastRoadTrip = trip;
+      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function generateCityPlan() {
+      // Re-use simplified city logic
+      let list = [];
+      if (currentCityKey === "Other" || !citiesData[currentCityKey]) {
+        list = genericCity.map(a => ({
+          ...a,
+          name: a.name.replace(/{city}/g, currentCityName),
+          desc: a.desc.replace(/{city}/g, currentCityName),
+          tip: a.tip ? a.tip.replace(/{city}/g, currentCityName) : a.tip
+        }));
+      } else {
+        list = citiesData[currentCityKey];
+      }
+
+      const filter = (cat = null) => list.filter(a => {
+        if (!a.vibes.includes(currentVibe)) return false;
+        if (currentTime === "day" && !a.time.includes("day") && !a.time.includes("any")) return false;
+        if (currentTime === "night" && !a.time.includes("night") && !a.time.includes("any")) return false;
+        if (cat && a.category !== cat) return false;
+        return true;
+      });
+
+      let plan = [];
+      let title = "", intro = "";
+      const vibeLabel = { solo: "solo", friends: "mates", girlfriend: "date" }[currentVibe];
+
+      if (currentMode === "eat") {
+        plan = pickRandom(filter("eat"), currentTime === "full" ? 2 : 1);
+        title = "🍽 Food Mission";
+        intro = `Eat ideas in ${currentCityName}:`;
+      } else if (currentMode === "do") {
+        plan = pickRandom(filter("do"), currentTime === "full" ? 2 : 1);
+        title = "🎯 Things to Do";
+        intro = `Activities in ${currentCityName}:`;
+      } else if (currentMode === "see") {
+        plan = pickRandom(filter("see"), currentTime === "full" ? 2 : 1);
+        title = "👀 Things to See";
+        intro = `Sights in ${currentCityName}:`;
+      } else {
+        if (currentTime === "night") {
+          plan = [...pickRandom(filter("eat"), 1), ...pickRandom(filter("do"), 1)];
+          title = "🌙 Night Out";
+          intro = `Night plan in ${currentCityName}:`;
+        } else {
+          plan = shuffle([...pickRandom(filter("do"), 1), ...pickRandom(filter("see"), 1), ...pickRandom(filter("eat"), 1)]).slice(0, 3);
+          title = currentTime === "full" ? "📅 Full Day" : "☀️ Day Plan";
+          intro = `Outing in ${currentCityName}:`;
+        }
+      }
+
+      if (plan.length === 0) plan = pickRandom(list, 2);
+
+      const results = document.getElementById("results");
+      const hint = document.getElementById("hint");
+      results.innerHTML = "";
+      results.classList.remove("hidden");
+      hint.classList.add("hidden");
+
+      const header = document.createElement("div");
+      header.className = "glass rounded-2xl p-4 card-glow result-card";
+      header.innerHTML = `
+        <div class="text-xs font-semibold uppercase tracking-wider text-sky-300 mb-1">${title} · ${currentCityName}</div>
+        <p class="text-slate-300 text-sm">${intro}</p>
+      `;
+      results.appendChild(header);
+
+      const slots = currentTime === "full" ? ["Morning","Lunch","Afternoon","Evening"] : ["First","Next","Then"];
+      plan.forEach((item, i) => {
+        const card = document.createElement("div");
+        card.className = "glass rounded-2xl p-4 result-card";
+        card.style.animationDelay = `${(i+1)*0.1}s`;
+        const emoji = { eat: "🍽", do: "🎯", see: "👀" }[item.category] || "✨";
+        card.innerHTML = `
+          <div class="flex justify-between items-start gap-2 mb-2">
+            <div>
+              <div class="text-xs text-slate-400 mb-0.5">${slots[i] || "Stop " + (i+1)}</div>
+              <h3 class="font-bold text-lg leading-tight">${item.name}</h3>
+            </div>
+            <span class="text-2xl">${emoji}</span>
+          </div>
+          <p class="text-slate-300 text-sm mb-2">${item.desc}</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="tag bg-white/10 rounded-full px-2.5 py-1">${item.area}</span>
+            <span class="tag bg-white/10 rounded-full px-2.5 py-1">${item.cost}</span>
+          </div>
+          ${item.tip ? `<p class="text-xs text-slate-400 italic mt-2">💡 ${item.tip}</p>` : ""}
+        `;
+        results.appendChild(card);
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "flex gap-2 result-card";
+      actions.innerHTML = `
+        <button onclick="generate()" class="btn-primary flex-1 rounded-xl py-3 text-sm font-bold text-slate-900">🔄 New plan</button>
+        <button onclick="copyCityPlan()" class="btn-secondary flex-1 rounded-xl py-3 text-sm font-semibold">📋 Copy</button>
+      `;
+      results.appendChild(actions);
+
+      window.lastCityPlan = { title, intro, plan, city: currentCityName };
+      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function copyRoadTrip() {
+      const t = window.lastRoadTrip;
+      if (!t) return;
+      let text = `🛣 ${t.name} (${currentCityName})\n${t.desc}\nDrive: ${t.driveTime}\n\n`;
+      t.stops.forEach(s => {
+        text += `${s.slot}: ${s.title}\n   ${s.note}\n`;
+      });
+      if (t.tip) text += `\nTip: ${t.tip}`;
+      text += `\n— Sponty Road Trip`;
+      navigator.clipboard.writeText(text).then(() => alert("Road trip copied!")).catch(() => prompt("Copy:", text));
+    }
+
+    function copyCityPlan() {
+      const p = window.lastCityPlan;
+      if (!p) return;
+      let text = `${p.title} · ${p.city}\n${p.intro}\n\n`;
+      p.plan.forEach((item, i) => {
+        text += `${i+1}. ${item.name} – ${item.desc}\n`;
+      });
+      text += `\n— Sponty`;
+      navigator.clipboard.writeText(text).then(() => alert("Plan copied!")).catch(() => prompt("Copy:", text));
+    }
+
+    // Init
+    setAppMode("city");
+    setVibe("solo");
+    setTime("day");
+    setMode("mix");
+    setDuration("half");
+    setDistance("short");
+    setTripVibe("scenic");
+  </script>
+</body>
+</html>
